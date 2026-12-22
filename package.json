@@ -1,0 +1,44 @@
+{
+  "name": "soryna-analyse",
+  "productName": "Soryna Analyse",
+  "version": "1.0.0",
+  "description": "Outil de coaching League of Legends : analyse des parties via l'API Riot (CS, or et XP à 10 et 15 min, morts, vision, objectifs) et moments à revoir en priorité.",
+  "main": "src/main.js",
+  "author": "Blayto",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node test/analysis.test.js && node test/replay.test.js",
+    "dist": "electron-builder --win nsis portable --x64 --publish never"
+  },
+  "build": {
+    "appId": "com.blayto.soryna-analyse",
+    "productName": "Soryna Analyse",
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "SorynaAnalyse-Setup.exe"
+    },
+    "portable": {
+      "artifactName": "SorynaAnalyse-Portable.exe"
+    },
+    "publish": null
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "repository": "https://github.com/blayto35/soryna-analyse"
+}

@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soryna Analyse</title>
+<meta name="description" content="Soryna Analyse : l'application Windows qui analyse les parties League of Legends de tes joueurs via l'API Riot. CS, or et XP à 10 et 15 min, morts, vision, objectifs, et les moments à revoir en priorité.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<style>
+@font-face{font-family:"Chakra Petch";font-weight:600;font-display:swap;src:url(fonts/chakra-petch-600.woff2) format("woff2")}
+@font-face{font-family:"Chakra Petch";font-weight:700;font-display:swap;src:url(fonts/chakra-petch-700.woff2) format("woff2")}
+/* Charte Blayto · Soryna — accent Soryna Analyse : orange */
+:root{color-scheme:dark;--bg:#0b0b10;--bg2:#101017;--card:#16161f;--card2:#1d1d29;--line:#262633;--ink:#f3f2ee;--soft:#d6d5de;--mute:#9b9aa8;--ac:#ff8a1f;--on:#0b0b10;--volt:#c8ff2e;--ok:#3ccf8e;--warn:#facc15;--ally:#4f9dff;--enemy:#ff5a6a}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Inter,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Chakra Petch",Inter,sans-serif;line-height:1.05;margin:0;font-weight:700}
+h1{font-size:clamp(34px,5vw,54px)}
+h2{font-size:clamp(28px,3.6vw,42px)}
+h3{font-size:20px}
+p{margin:0}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(40px,6vw,96px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.mute{color:var(--mute)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:12px 24px;border-radius:12px;font-weight:700;font-size:17px;text-decoration:none;border:1px solid var(--line);background:var(--card);transition:transform .12s,filter .12s}
+.btn:hover{transform:translateY(-2px)}
+.btn:focus-visible,a:focus-visible{outline:3px solid var(--ac);outline-offset:3px}
+.dl{background:var(--ac);border-color:var(--ac);color:var(--on)}
+.dl:hover{filter:brightness(1.1)}
+.dl small{font-weight:500;opacity:.85;font-size:14px}
+
+/* Navigation */
+nav{position:sticky;top:0;z-index:5;background:#0b0b10e0;backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:10px max(5vw,16px)}
+nav .wrap{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;font:700 20px "Chakra Petch",sans-serif;letter-spacing:1px}
+.mark{width:30px;height:30px;fill:var(--ac);flex:none}
+.logo em{color:var(--ac);font-style:normal}
+.sig{display:inline-flex;align-items:center;gap:7px}
+.sig strong{color:var(--ink);font:700 14px "Chakra Petch",sans-serif;letter-spacing:2px}
+.bmark{width:16px;height:16px;fill:var(--volt)}
+nav .links{display:flex;gap:22px;margin-left:auto;flex-wrap:wrap}
+nav .links a{text-decoration:none;color:var(--mute);font-weight:600}
+nav .links a:hover{color:var(--ink)}
+nav .btn{min-height:40px;padding:8px 18px;font-size:15px}
+
+/* Hero */
+.hero{position:relative;padding-top:clamp(36px,5vw,72px);background:radial-gradient(900px 420px at 80% 0%,#ff8a1f14,transparent 70%)}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:clamp(24px,4vw,56px);align-items:center}
+.hero p.lead{font-size:19px;color:var(--soft);margin:20px 0 28px;max-width:34em}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.facts{display:flex;gap:22px;flex-wrap:wrap;margin-top:28px;color:var(--mute);font-size:15px}
+.facts b{color:var(--ink)}
+
+/* Maquette de la fiche (reprend l'interface réelle) */
+.app{border-radius:18px;overflow:hidden;border:1px solid var(--line);background:var(--bg);box-shadow:0 30px 80px -30px #000,0 0 0 1px #ff8a1f12;font-size:13px}
+.app .top{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--bg2);border-bottom:1px solid var(--line);font:700 13px "Chakra Petch";letter-spacing:1px}
+.app .top svg{width:18px;height:18px;fill:var(--ac)}
+.app .top em{color:var(--ac);font-style:normal}
+.app .top .b{margin-left:auto;background:var(--ac);color:var(--on);border-radius:7px;padding:3px 9px;font:700 11px Inter;letter-spacing:0}
+.app .body{display:grid;grid-template-columns:150px minmax(0,1fr)}
+.app .side{background:var(--bg2);border-right:1px solid var(--line);padding:10px;display:grid;gap:6px;align-content:start}
+.pl{display:flex;gap:8px;align-items:center;border:1px solid var(--line);background:var(--card);border-radius:9px;padding:6px 7px}
+.pl.on{border-color:var(--ac);background:linear-gradient(90deg,#ff8a1f1f,var(--card) 80%)}
+.av{flex:none;width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:var(--card2);border:1px solid #353545;font:700 12px "Chakra Petch";position:relative}
+.av::after{content:"";position:absolute;left:4px;right:4px;bottom:-1px;height:2px;border-radius:2px;background:var(--t)}
+.pl b{display:block;font-size:12px}
+.pl span{display:block;color:var(--mute);font-size:10.5px;white-space:nowrap}
+.app .main{padding:14px;display:grid;gap:10px}
+.app .hd{display:flex;align-items:center;gap:10px}
+.app .hd .av{width:38px;height:38px;font-size:17px;border-radius:10px}
+.app .hd small{color:var(--ac);font-weight:600;font-size:11px}
+.app .hd b{display:block;font:700 20px "Chakra Petch";line-height:1}
+.app .hd .cp{margin-left:auto;border:1px solid var(--line);background:var(--card2);border-radius:7px;padding:4px 8px;font-size:11px;font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tl{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:8px 9px}
+.tl span{display:block;color:var(--mute);font-size:10.5px;font-weight:600}
+.tl b{display:flex;align-items:center;gap:5px;font:700 15px "Chakra Petch";white-space:nowrap}
+.tl i{display:block;height:4px;border-radius:4px;background:var(--card2);margin-top:5px;overflow:hidden}
+.tl i::before{content:"";display:block;height:100%;width:var(--w);background:var(--ac);border-radius:4px}
+.tl small{color:var(--mute);font-size:10px}
+.tl small.up{color:var(--ok);font-weight:700}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--t);flex:none}
+.cv{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:9px 10px}
+.cv .h{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;font:700 12px "Chakra Petch"}
+.seg{display:flex;background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:1px;font:600 10px Inter}
+.seg span{padding:2px 7px;border-radius:5px;color:var(--mute)}
+.seg span.on{background:var(--card2);color:var(--ink)}
+.cv svg{display:block;width:100%;height:auto}
+.duo2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mini{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:9px 10px}
+.mini h4{margin:0 0 6px;font:700 12px "Chakra Petch"}
+.ex{display:flex;gap:6px;align-items:center;font-size:11px;margin-top:5px}
+.ex i{flex:none;width:12px;height:12px;border-radius:4px;border:1.5px solid #353545;display:grid;place-items:center;font-style:normal;font-size:9px;font-weight:900;color:var(--on)}
+.ex.ok i{background:var(--ac);border-color:var(--ac)}
+.ex.ok{color:var(--mute);text-decoration:line-through}
+.er{display:flex;gap:6px;align-items:center;font-size:11px;margin-top:5px;padding-left:6px;border-left:2px solid var(--c)}
+.er span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pr{display:flex;gap:2px}
+.pr i{width:6px;height:6px;border-radius:2px;background:var(--card2);border:1px solid #353545}
+.pr i.on{background:var(--c);border-color:var(--c)}
+.cap{font-size:13px;color:var(--mute);margin-top:10px;text-align:right}
+
+/* Sections */
+.head{max-width:44em;margin-bottom:clamp(28px,4vw,48px)}
+.head p{margin-top:14px;color:var(--soft);font-size:18px}
+.feats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.feat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px}
+.feat h3{margin-bottom:10px}
+.feat p{color:var(--soft)}
+.feat .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;margin-bottom:16px;background:#ff8a1f1a}
+.feat .ic svg{width:24px;height:24px;stroke:var(--ac);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.alt{background:var(--bg2);border-block:1px solid var(--line)}
+
+.sheet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 28px}
+.part{position:relative;padding:22px 0 26px}
+.part::before{content:"";position:absolute;top:0;left:0;right:0;height:4px;background:var(--line)}
+.part:nth-child(-n+3)::before{background:var(--ac)}
+.part .k{font:700 14px "Chakra Petch";color:var(--ac);letter-spacing:1px;margin-bottom:8px}
+.part h3{margin-bottom:6px}
+.part p{color:var(--soft);font-size:16px}
+
+.duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
+.points{display:grid;gap:18px;margin-top:24px}
+.points div{display:flex;gap:14px}
+.points b.n{flex:none;width:34px;height:34px;border-radius:50%;background:var(--ac);color:var(--on);display:grid;place-items:center;font-family:"Chakra Petch"}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 22px}
+.panel h3{font-size:18px;margin-bottom:4px}
+.big-er{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:12px 12px 12px 14px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);border-left:4px solid var(--c);margin-top:10px}
+.big-er b{font-size:16px}
+.big-er small{grid-column:1;color:var(--mute);font-size:13.5px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.big-er .pr{grid-row:1/3;grid-column:2;gap:4px}
+.big-er .pr i{width:12px;height:12px;border-radius:4px}
+.big-er.fade{opacity:.6}
+.badge{font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:99px}
+.badge.w{background:#ff8a1f1f;color:var(--warn)}
+.badge.ok{background:#3ccf8e1f;color:var(--ok)}
+.tg{display:inline-flex;align-items:center;gap:6px}
+.tg i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+
+.msg{background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:20px 22px;font-size:16px}
+.msg .who{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.msg .av2{width:38px;height:38px;border-radius:10px;background:var(--card);display:grid;place-items:center}
+.msg .av2 svg{width:22px;height:22px;fill:var(--ac)}
+.msg .who b{color:var(--ac)}
+.msg p{color:var(--soft);margin-top:6px}
+.msg ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px;color:var(--soft)}
+.sample{font-size:13px;color:var(--mute);margin-top:10px}
+
+.range{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.prod{display:flex;flex-direction:column;gap:10px;border-radius:18px;padding:26px;border:1px solid var(--line);background:var(--card);border-top:4px solid var(--c);text-decoration:none;transition:transform .12s}
+a.prod:hover{transform:translateY(-3px)}
+.prod svg{width:40px;height:40px;fill:var(--c)}
+.prod h3{font-size:24px}
+.prod h3 em{color:var(--c);font-style:normal}
+.prod p{color:var(--soft)}
+.prod .go{margin-top:auto;font-weight:700;color:var(--ink)}
+.prod.here{background:linear-gradient(180deg,#ff8a1f14,var(--card) 60%)}
+
+.download{background:var(--ac);color:var(--on)}
+.download .btn-l{color:var(--on);font-weight:700}
+.download .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(24px,4vw,56px);align-items:center}
+.download p{font-size:18px;margin-top:14px;color:var(--on)}
+.files{display:grid;gap:12px}
+.file{display:flex;align-items:center;gap:16px;background:var(--bg);color:var(--ink);border-radius:14px;padding:18px 20px;text-decoration:none;border:1px solid transparent;transition:transform .12s,border-color .12s}
+.file:hover{transform:translateY(-2px);border-color:var(--on)}
+.file svg{width:30px;height:30px;flex:none;stroke:var(--ac);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.file b{display:block;font-size:18px}
+.file span{color:var(--mute);font-size:15px}
+.req{display:flex;gap:10px 24px;flex-wrap:wrap;margin-top:22px;font-size:15px;color:var(--on)}
+
+.faq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 32px}
+details{border-bottom:1px solid var(--line);padding:16px 0}
+summary{cursor:pointer;font-weight:700;font-size:18px;list-style:none;display:flex;justify-content:space-between;gap:12px}
+summary::after{content:"+";color:var(--ac);font-size:22px;line-height:1}
+details[open] summary::after{content:"–"}
+details p{margin-top:10px;color:var(--soft)}
+
+footer{border-top:1px solid var(--line);padding:28px max(5vw,16px);color:var(--mute);font-size:14px}
+footer .wrap{display:flex;gap:16px;justify-content:space-between;flex-wrap:wrap;align-items:center}
+
+@media(max-width:1000px){
+  .hero .wrap,.duo,.download .wrap{grid-template-columns:minmax(0,1fr)}
+  .feats,.sheet,.range{grid-template-columns:repeat(2,minmax(0,1fr))}
+  nav .links{display:none}
+}
+@media(max-width:640px){
+  .feats,.sheet,.range,.faq{grid-template-columns:minmax(0,1fr)}
+  nav .btn{margin-left:auto}
+  .app .body{grid-template-columns:minmax(0,1fr)}
+  .app .side{display:none}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .duo2{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+/* ── Propre à Soryna Analyse ── */
+.range{grid-template-columns:repeat(4,minmax(0,1fr))}
+.prod.here{background:linear-gradient(180deg,#ff8a1f14,var(--card) 60%)}
+.win{color:var(--ok)}.loss{color:var(--enemy)}
+.app .tiles .tl b span,.app .tiles .tl b small{display:inline;font:inherit;color:inherit}.app .tiles .tl b small{font:600 10px Inter;color:var(--mute)}.app .tiles .tl b .win{color:var(--ok)}.app .tiles .tl b .loss{color:var(--enemy)}
+.mo{display:grid;grid-template-columns:20px 40px minmax(0,1fr) auto;gap:8px;align-items:center;background:var(--bg2);border:1px solid var(--line);border-left:3px solid var(--c);border-radius:9px;padding:7px 8px}
+.mo .n{width:20px;height:20px;border-radius:6px;display:grid;place-items:center;background:var(--card2);font:700 11px "Chakra Petch";color:var(--soft)}
+.mo:first-of-type .n{background:var(--ac);color:var(--on)}
+.mo .t{font:700 13px "Chakra Petch"}
+.mo b{display:block;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mo small{display:block;color:var(--mute);font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mo .rv{background:var(--ac);color:var(--on);border-radius:6px;padding:3px 7px;font:700 10px Inter;white-space:nowrap}
+.cv .h em{font-style:normal;color:var(--mute);font:500 10px Inter}
+.moments{display:grid;gap:6px}
+.big-mo{display:grid;grid-template-columns:40px 64px minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 16px;border-radius:12px;background:var(--bg2);border:1px solid var(--line);border-left:4px solid var(--c);margin-top:10px}
+.big-mo .n{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--card2);font:700 16px "Chakra Petch";color:var(--soft)}
+.big-mo.top .n{background:var(--ac);color:var(--on)}
+.big-mo .t{font:700 20px "Chakra Petch"}
+.big-mo .t small{display:block;font:500 12px Inter;color:var(--mute)}
+.big-mo b{font-size:16px}
+.big-mo ul{list-style:none;margin:4px 0 0;padding:0;color:var(--soft);font-size:14px}
+.big-mo ul li::before{content:"·";color:var(--mute);margin-right:7px}
+.big-mo .meta{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:6px;font-size:13px;color:var(--mute)}
+.big-mo .rv{background:var(--ac);color:var(--on);border-radius:9px;padding:7px 12px;font-weight:700;font-size:14px;white-space:nowrap}
+.grav{display:inline-flex;gap:2px;margin-right:5px;vertical-align:-1px}
+.grav i{width:4px;height:11px;border-radius:2px;background:#353545}
+.grav i.on{background:var(--gc)}
+.chart-panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 22px}
+.chart-panel .h{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.chart-panel .h h3{font-size:18px}
+.chart-panel svg{display:block;width:100%;height:auto}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:6px}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.legend i{width:11px;height:11px;border-radius:3px;background:var(--c)}
+.legend i.r{border-radius:50%}
+.seg2{display:flex;background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:2px;font:600 12px Inter}
+.seg2 span{padding:3px 9px;border-radius:6px;color:var(--mute)}
+.seg2 span.on{background:var(--card2);color:var(--ink)}
+.steps-replay{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:26px}
+.sr{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.sr .k{font:700 13px "Chakra Petch";color:var(--ac);letter-spacing:1px;margin-bottom:6px}
+.sr b{display:block;margin-bottom:4px}
+.sr p{color:var(--soft);font-size:15px}
+.note{margin-top:18px;font-size:14px;color:var(--mute);max-width:60em}
+code{font-family:ui-monospace,Consolas,monospace;font-size:.9em;background:var(--card2);padding:1px 6px;border-radius:5px;color:var(--soft)}
+.legal{font-size:12px;color:var(--mute);max-width:70em;margin-top:14px;line-height:1.5}
+@media(max-width:1000px){.range{grid-template-columns:repeat(2,minmax(0,1fr))}.steps-replay{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.range,.steps-replay{grid-template-columns:minmax(0,1fr)}.big-mo{grid-template-columns:36px minmax(0,1fr)}.big-mo .t{grid-column:2}.big-mo>div:nth-child(3),.big-mo .rv{grid-column:1/-1}}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="logo" href="#top"><svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><path d="M84 8 H32 L18 22 V44 L30 56 H62 L66 60 V72 L62 76 H16 V92 H68 L82 78 V56 L68 42 H38 L34 38 V28 L38 24 H84 Z"/></svg><span>SORYNA <em>ANALYSE</em></span></a>
+    <div class="links">
+      <a href="#fonctions">Fonctionnalités</a>
+      <a href="#moments">Moments à revoir</a>
+      <a href="#partie">Une partie</a>
+      <a href="#replay">Replay</a>
+      <a href="#faq">FAQ</a>
+    </div>
+    <a class="btn dl" href="#telecharger">Télécharger</a>
+  </div>
+</nav>
+
+<header class="hero band" id="top">
+  <div class="wrap">
+    <div>
+      <h1>Sache quoi revoir avant d'ouvrir la VOD.</h1>
+      <p class="lead">Soryna Analyse récupère les parties de tes joueurs via l'API Riot : CS, or et XP à 10 et 15 minutes, morts, vision et objectifs. Puis elle classe les moments à revoir en priorité, et ouvre le replay au bon timing.</p>
+      <div class="cta">
+        <a class="btn dl" href="https://github.com/blayto35/soryna-analyse/releases/latest/download/SorynaAnalyse-Setup.exe">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+          Télécharger pour Windows <small>v1.0.0</small>
+        </a>
+        <a class="btn" href="#moments">Voir les moments à revoir</a>
+      </div>
+      <div class="facts">
+        <span><b>API Riot</b> officielle</span>
+        <span><b>Windows</b> 10 et 11</span>
+        <span><b>Données</b> sur ton PC</span>
+      </div>
+    </div>
+
+    <div>
+      <div class="app" aria-label="Aperçu de la fiche joueur de Soryna Analyse" role="img">
+        <div class="top"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M84 8 H32 L18 22 V44 L30 56 H62 L66 60 V72 L62 76 H16 V92 H68 L82 78 V56 L68 42 H38 L34 38 V28 L38 24 H84 Z"/></svg>SORYNA <em>ANALYSE</em><span class="b">＋ Ajouter un joueur</span></div>
+        <div class="body">
+          <div class="side">
+            <div class="pl on"><span class="av" style="--t:#3fcf7a">K</span><div><b>Kayn0</b><span>Éme II · Mid</span></div></div>
+            <div class="pl"><span class="av" style="--t:#4fc1b5">N</span><div><b>Nox</b><span>Plat III · Top</span></div></div>
+            <div class="pl"><span class="av" style="--t:#e2b84f">L</span><div><b>Lyra</b><span>Or I · Support</span></div></div>
+            <div class="pl"><span class="av" style="--t:#7aa2ff">V</span><div><b>Vesper</b><span>Dia IV · ADC</span></div></div>
+          </div>
+          <div class="main">
+            <div class="hd"><span class="av" style="--t:#3fcf7a">K</span><div><small>Mid · EUW</small><b>Kayn0</b></div><span class="cp">⟳ Synchroniser</span></div>
+            <div class="tiles">
+              <div class="tl"><span>Bilan</span><b><span class="win">6V</span>&nbsp;<span class="loss">4D</span></b><small>60 % · KDA 3,1</small></div>
+              <div class="tl"><span>CS à 10 min</span><b>71</b><small class="up">+4</small> <small>vs vis-à-vis</small></div>
+              <div class="tl"><span>Or à 15 min</span><b style="color:var(--ok)">+340</b><small>XP +180</small></div>
+              <div class="tl"><span>Morts</span><b>4,2 <small>/game</small></b><small>1,8 avant 14 min</small></div>
+            </div>
+            <div class="cv">
+              <div class="h">Moments à revoir en priorité <em>sur 10 parties</em></div>
+              <div class="moments">
+                <div class="mo" style="--c:#facc15"><span class="n">1</span><span class="t">18:12</span><div><b>Mort avant le baron adverse</b><small>Ahri vs Syndra · côté adverse · baron 40 s après</small></div><span class="rv">▶ Revoir</span></div>
+                <div class="mo" style="--c:#fb923c"><span class="n">2</span><span class="t">24:05</span><div><b>Teamfight perdu 1–4, tu meurs</b><small>Sylas vs Orianna · dragon perdu dans la foulée</small></div><span class="rv">▶ Revoir</span></div>
+                <div class="mo" style="--c:#f87171"><span class="n">3</span><span class="t">6:48</span><div><b>Mort en lane</b><small>Ahri vs Yone · tué en 1 contre 1 · 1 500 gold en poche</small></div><span class="rv">▶ Revoir</span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="cap">Aperçu de l'interface, joueurs fictifs</p>
+    </div>
+  </div>
+</header>
+
+<section class="band" id="fonctions">
+  <div class="wrap">
+    <div class="head">
+      <h2>Toute la partie, sans regarder 30 minutes de VOD.</h2>
+      <p>Ajoute un joueur avec son Riot ID : ses dernières parties classées sont récupérées et analysées minute par minute. Tu arrives en séance en sachant déjà où regarder.</p>
+    </div>
+    <div class="feats" id="feats"></div>
+  </div>
+</section>
+
+<section class="band alt" id="moments">
+  <div class="wrap duo">
+    <div>
+      <h2>Les moments à revoir, classés par priorité.</h2>
+      <p class="mute" style="margin-top:14px;font-size:18px">Chaque partie est passée au crible. Les moments qui ont coûté le plus cher remontent en haut, avec ce qui s'est passé, en clair.</p>
+      <div class="points">
+        <div><b class="n">1</b><p><b>Chaque mort est notée selon son contexte</b> : phase de lane ou fin de partie, côté de la carte, nombre d'adversaires, shutdown donné, or non dépensé, et surtout l'objectif perdu juste après.</p></div>
+        <div><b class="n">2</b><p><b>Les teamfights perdus et les objectifs concédés</b> sont repérés, y compris quand le joueur était loin. Une mort pendant un combat perdu ne compte qu'une fois.</p></div>
+        <div><b class="n">3</b><p><b>La lane et la vision</b> : gros écart d'or pris en 3 minutes, chute de farm sans mort, longues périodes sans ward. Les 5 moments les plus coûteux des dernières parties forment la liste à revoir.</p></div>
+      </div>
+    </div>
+    <div>
+      <div class="panel">
+        <h3>Moments à revoir en priorité</h3>
+        <p class="mute" style="font-size:14px">Les plus coûteux sur 10 parties, 2 au plus par partie</p>
+        <div class="big-mo top" style="--c:#facc15"><span class="n">1</span><span class="t">18:12<small>21 déc.</small></span><div><b>Mort avant le baron adverse</b><ul><li>l'adversaire prend le baron 40 s après</li><li>mort côté adverse de la carte</li></ul><div class="meta"><span><span class="grav" style="--gc:#ef4444"><i class="on"></i><i class="on"></i><i class="on"></i></span>Priorité haute</span><span>Ahri vs Syndra</span></div></div><span class="rv">▶ Revoir</span></div>
+        <div class="big-mo" style="--c:#34d399"><span class="n">2</span><span class="t">27:40<small>19 déc.</small></span><div><b>Teamfight perdu 0–4 sans toi</b><ul><li>tu étais à environ 9 800 unités du combat</li><li>l'adversaire prend ensuite le dragon ancestral</li></ul><div class="meta"><span><span class="grav" style="--gc:#ef4444"><i class="on"></i><i class="on"></i><i class="on"></i></span>Priorité haute</span><span>Viktor vs Akali</span></div></div><span class="rv">▶ Revoir</span></div>
+        <div class="big-mo" style="--c:#f87171"><span class="n">3</span><span class="t">5:00<small>18 déc.</small></span><div><b>Écart pris en lane : −720 gold</b><ul><li>−720 gold en 3 minutes face à ton vis-à-vis</li><li>sans mort : regarde les trades, la vague et les CS manqués</li></ul><div class="meta"><span><span class="grav" style="--gc:#fb923c"><i class="on"></i><i class="on"></i><i></i></span>Priorité moyenne</span><span>Ahri vs Yone</span></div></div><span class="rv">▶ Revoir</span></div>
+      </div>
+      <p class="sample">Exemple avec des parties fictives.</p>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="partie">
+  <div class="wrap">
+    <div class="head">
+      <h2>Une partie, minute par minute.</h2>
+      <p>Ouvre une partie pour voir où elle a basculé : l'écart avec le vis-à-vis, les morts, les objectifs et les moments à revoir, sur la même frise.</p>
+    </div>
+    <div class="chart-panel" role="img" aria-label="Exemple : écart d'or face au vis-à-vis minute par minute, avec les morts, les objectifs et trois moments à revoir">
+      <div class="h"><h3>Déroulé de la partie</h3><span class="seg2"><span class="on">Or vs vis-à-vis</span><span>XP</span><span>CS</span><span>Or de l'équipe</span></span></div>
+      <svg viewBox="0 0 1000 250" aria-hidden="true"><defs><clipPath id="cp"><rect x="60" y="30" width="926" height="75.0"/></clipPath><clipPath id="cn"><rect x="60" y="105.0" width="926" height="75.0"/></clipPath></defs><g stroke="#262633" stroke-width="1"><line x1="60" x2="986" y1="30.0" y2="30.0"/><line x1="60" x2="986" y1="67.5" y2="67.5"/><line x1="60" x2="986" y1="142.5" y2="142.5"/><line x1="60" x2="986" y1="180.0" y2="180.0"/></g><line x1="60" x2="986" y1="105.0" y2="105.0" stroke="#9b9aa8" stroke-width="1"/><g fill="#9b9aa8" font-size="11" font-family="Inter,sans-serif" text-anchor="end"><text x="50" y="34.0">+800</text><text x="50" y="71.5">+400</text><text x="50" y="109.0">0</text><text x="50" y="146.5">−400</text><text x="50" y="184.0">−800</text></g><path d="M60.0,105.0 L94.3,104.1 L128.6,102.2 L162.9,99.4 L197.2,93.8 L231.5,88.1 L265.8,96.6 L300.1,119.1 L334.4,135.0 L368.7,131.2 L403.0,123.8 L437.3,129.4 L471.6,119.1 L505.9,101.2 L540.1,88.1 L574.4,80.6 L608.7,86.2 L643.0,114.4 L677.3,140.6 L711.6,144.4 L745.9,133.1 L780.2,119.1 L814.5,97.5 L848.8,81.6 L883.1,75.0 L917.4,65.6 L951.7,56.2 L986.0,45.0 L986.0,105.0 L60.0,105.0 Z" fill="#4f9dff" opacity=".3" clip-path="url(#cp)"/><path d="M60.0,105.0 L94.3,104.1 L128.6,102.2 L162.9,99.4 L197.2,93.8 L231.5,88.1 L265.8,96.6 L300.1,119.1 L334.4,135.0 L368.7,131.2 L403.0,123.8 L437.3,129.4 L471.6,119.1 L505.9,101.2 L540.1,88.1 L574.4,80.6 L608.7,86.2 L643.0,114.4 L677.3,140.6 L711.6,144.4 L745.9,133.1 L780.2,119.1 L814.5,97.5 L848.8,81.6 L883.1,75.0 L917.4,65.6 L951.7,56.2 L986.0,45.0 L986.0,105.0 L60.0,105.0 Z" fill="#ff5a6a" opacity=".3" clip-path="url(#cn)"/><path d="M60.0,105.0 L94.3,104.1 L128.6,102.2 L162.9,99.4 L197.2,93.8 L231.5,88.1 L265.8,96.6 L300.1,119.1 L334.4,135.0 L368.7,131.2 L403.0,123.8 L437.3,129.4 L471.6,119.1 L505.9,101.2 L540.1,88.1 L574.4,80.6 L608.7,86.2 L643.0,114.4 L677.3,140.6 L711.6,144.4 L745.9,133.1 L780.2,119.1 L814.5,97.5 L848.8,81.6 L883.1,75.0 L917.4,65.6 L951.7,56.2 L986.0,45.0" fill="none" stroke="#d6d5de" stroke-width="2" stroke-linejoin="round"/><g fill="#9b9aa8" font-size="11" font-family="Inter,sans-serif"><text x="60.0" y="196" text-anchor="start">0 min</text><text x="231.5" y="196" text-anchor="middle">5 min</text><text x="403.0" y="196" text-anchor="middle">10 min</text><text x="574.4" y="196" text-anchor="middle">15 min</text><text x="745.9" y="196" text-anchor="middle">20 min</text><text x="917.4" y="196" text-anchor="middle">25 min</text></g><line x1="313.8" x2="313.8" y1="24" y2="180" stroke="#ff8a1f" stroke-width="1.4" stroke-dasharray="3 3"/><circle cx="313.8" cy="17" r="9" fill="#ff8a1f" stroke="#16161f" stroke-width="2"/><text x="313.8" y="21" text-anchor="middle" fill="#0b0b10" font-size="11" font-weight="700" font-family="Chakra Petch,sans-serif">2</text><line x1="684.2" x2="684.2" y1="24" y2="180" stroke="#ff8a1f" stroke-width="1.4" stroke-dasharray="3 3"/><circle cx="684.2" cy="17" r="9" fill="#ff8a1f" stroke="#16161f" stroke-width="2"/><text x="684.2" y="21" text-anchor="middle" fill="#0b0b10" font-size="11" font-weight="700" font-family="Chakra Petch,sans-serif">1</text><line x1="444.1" x2="444.1" y1="24" y2="180" stroke="#ff8a1f" stroke-width="1.4" stroke-dasharray="3 3"/><circle cx="444.1" cy="17" r="9" fill="#ff8a1f" stroke="#16161f" stroke-width="2"/><text x="444.1" y="21" text-anchor="middle" fill="#0b0b10" font-size="11" font-weight="700" font-family="Chakra Petch,sans-serif">3</text><g font-size="11" font-weight="600" font-family="Inter,sans-serif" fill="#9b9aa8" text-anchor="end"><text x="50" y="222">Toi</text><text x="50" y="248">Objectifs</text></g><g stroke="#262633"><line x1="60" x2="986" y1="218" y2="218"/><line x1="60" x2="986" y1="244" y2="244"/></g><circle cx="204.0" cy="218" r="4.5" fill="#4f9dff" stroke="#16161f" stroke-width="1.5"/><circle cx="523.0" cy="218" r="4.5" fill="#4f9dff" stroke="#16161f" stroke-width="1.5"/><circle cx="577.9" cy="218" r="4.5" fill="#4f9dff" stroke="#16161f" stroke-width="1.5"/><circle cx="835.1" cy="218" r="4.5" fill="#4f9dff" stroke="#16161f" stroke-width="1.5"/><circle cx="893.4" cy="218" r="4.5" fill="#4f9dff" stroke="#16161f" stroke-width="1.5"/><rect x="307.8" y="212" width="12" height="12" rx="3" fill="#ff5a6a" stroke="#16161f" stroke-width="1.5"/><text x="313.8" y="221.2" text-anchor="middle" fill="#0b0b10" font-size="9" font-weight="700" font-family="Inter,sans-serif">✕</text><rect x="438.1" y="212" width="12" height="12" rx="3" fill="#ff5a6a" stroke="#16161f" stroke-width="1.5"/><text x="444.1" y="221.2" text-anchor="middle" fill="#0b0b10" font-size="9" font-weight="700" font-family="Inter,sans-serif">✕</text><rect x="678.2" y="212" width="12" height="12" rx="3" fill="#ff5a6a" stroke="#16161f" stroke-width="1.5"/><text x="684.2" y="221.2" text-anchor="middle" fill="#0b0b10" font-size="9" font-weight="700" font-family="Inter,sans-serif">✕</text><circle cx="265.8" cy="244" r="7" fill="#4f9dff" stroke="#16161f" stroke-width="1.5"/><text x="265.8" y="247.2" text-anchor="middle" fill="#0b0b10" font-size="9" font-weight="700" font-family="Inter,sans-serif">L</text><circle cx="337.8" cy="244" r="7" fill="#ff5a6a" stroke="#16161f" stroke-width="1.5"/><text x="337.8" y="247.2" text-anchor="middle" fill="#0b0b10" font-size="9" font-weight="700" font-family="Inter,sans-serif">D</text><circle cx="505.9" cy="244" r="7" fill="#4f9dff" stroke="#16161f" stroke-width="1.5"/><text x="505.9" y="247.2" text-anchor="middle" fill="#0b0b10" font-size="9" font-weight="700" font-family="Inter,sans-serif">D</text><circle cx="608.7" cy="244" r="7" fill="#4f9dff" stroke="#16161f" stroke-width="1.5"/><text x="608.7" y="247.2" text-anchor="middle" fill="#0b0b10" font-size="9" font-weight="700" font-family="Inter,sans-serif">H</text><circle cx="708.2" cy="244" r="7" fill="#ff5a6a" stroke="#16161f" stroke-width="1.5"/><text x="708.2" y="247.2" text-anchor="middle" fill="#0b0b10" font-size="9" font-weight="700" font-family="Inter,sans-serif">D</text><circle cx="732.2" cy="244" r="7" fill="#ff5a6a" stroke="#16161f" stroke-width="1.5"/><text x="732.2" y="247.2" text-anchor="middle" fill="#0b0b10" font-size="9" font-weight="700" font-family="Inter,sans-serif">T</text><circle cx="951.7" cy="244" r="7" fill="#4f9dff" stroke="#16161f" stroke-width="1.5"/><text x="951.7" y="247.2" text-anchor="middle" fill="#0b0b10" font-size="9" font-weight="700" font-family="Inter,sans-serif">B</text></svg>
+
+      <div class="legend"><span><i style="--c:var(--ally)"></i>Devant</span><span><i style="--c:var(--enemy)"></i>Derrière</span><span><i class="r" style="--c:var(--ally)"></i>Kill ou assist</span><span><i style="--c:var(--enemy)"></i>Mort</span><span><i class="r" style="--c:var(--ac)"></i>Moment à revoir</span><span>D dragon · H héraut · L larves · B baron · T tour</span></div>
+    </div>
+    <p class="sample">Exemple avec une partie fictive.</p>
+    <div class="sheet" id="sheet" style="margin-top:36px"></div>
+  </div>
+</section>
+
+<section class="band alt" id="replay">
+  <div class="wrap">
+    <div class="head">
+      <h2>▶ Revoir : le replay s'ouvre au bon moment.</h2>
+      <p>Plus besoin de chercher le timing dans une VOD. Un clic sur un moment, et le replay de la partie démarre dans le client League of Legends, quelques secondes avant l'action.</p>
+    </div>
+    <div class="steps-replay">
+      <div class="sr"><div class="k">01</div><b>Tu cliques sur ▶ Revoir</b><p>Sur un moment de la liste, ou sur « Ouvrir le replay » dans une partie.</p></div>
+      <div class="sr"><div class="k">02</div><b>Le client télécharge le replay</b><p>Le client LoL doit être ouvert, connecté sur le même serveur.</p></div>
+      <div class="sr"><div class="k">03</div><b>Le replay se lance</b><p>Comme depuis l'historique du client, sans rien chercher.</p></div>
+      <div class="sr"><div class="k">04</div><b>Il se cale sur le moment</b><p>15 secondes avant par défaut, pour voir ce qui mène à l'erreur.</p></div>
+    </div>
+    <p class="note">Le placement automatique utilise l'API locale de replay du jeu. Elle s'active en un clic depuis l'application (une ligne <code>EnableReplayApi=1</code> ajoutée dans <code>game.cfg</code>, avec une copie de sauvegarde). Les replays ne sont lisibles que sur le patch en cours : pour une partie plus ancienne, les statistiques et les moments restent disponibles.</p>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap duo">
+    <div>
+      <div class="msg">
+        <div class="who"><span class="av2"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M84 8 H32 L18 22 V44 L30 56 H62 L66 60 V72 L62 76 H16 V92 H68 L82 78 V56 L68 42 H38 L34 38 V28 L38 24 H84 Z"/></svg></span><div><b>Soryna Analyse — Kayn0</b><div class="mute" style="font-size:14px">Émeraude II · 62 LP</div></div></div>
+        <p>10 parties analysées : 6V 4D · KDA 3,1 · CS à 10 min 71 (+4) · or à 15 min +340</p>
+        <p><b>🎯 Moments à revoir en priorité :</b></p>
+        <ul><li>1. 18:12 — Mort avant le baron adverse (Ahri vs Syndra)</li><li>2. 27:40 — Teamfight perdu 0–4 sans toi (Viktor vs Akali)</li><li>3. 5:00 — Écart pris en lane : −720 gold (Ahri vs Yone)</li></ul>
+        <p><b>📌 Points à travailler :</b></p>
+        <ul><li>• Morts avant 14 min : 1,8 (repère ≤ 1)</li><li>• Pinks posées : 0,9 (repère ≥ 2)</li></ul>
+      </div>
+      <p class="sample">Exemple de bilan généré, avec un joueur fictif.</p>
+    </div>
+    <div>
+      <h2>Ce qui revient, et un bilan en un clic.</h2>
+      <p class="mute" style="margin-top:14px;font-size:18px">Sur plusieurs parties, l'application fait ressortir les habitudes plutôt que les accidents.</p>
+      <div class="points">
+        <div><b class="n">1</b><p><b>Ce qui revient</b> : les mêmes situations d'une partie à l'autre, par exemple « morts juste avant un objectif adverse : 6 parties sur 10 ».</p></div>
+        <div><b class="n">2</b><p><b>Points à travailler</b> : CS, écarts, morts, vision, participation, comparés à des repères indicatifs adaptés au rôle.</p></div>
+        <div><b class="n">3</b><p><b>Copier le bilan</b> prépare un message au format Discord avec les moments à revoir et les points à travailler.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band alt" id="gamme">
+  <div class="wrap">
+    <div class="head">
+      <h2>La gamme Soryna.</h2>
+      <p>Quatre outils de coaching, une même charte. Analyse te dit quoi revoir, Review t'aide à le noter pendant la VOD, Suivi garde la progression dans le temps.</p>
+    </div>
+    <div class="range">
+      <a class="prod" href="https://blayto35.github.io/soryna-team-builder/" style="--c:#8b7cff">
+        <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M84 8 H32 L18 22 V44 L30 56 H62 L66 60 V72 L62 76 H16 V92 H68 L82 78 V56 L68 42 H38 L34 38 V28 L38 24 H84 Z"/></svg>
+        <h3>Soryna <em>Draft</em></h3>
+        <p>Prépare la draft : compositions, rôles et profils de champions.</p>
+        <span class="go">Voir le site →</span>
+      </a>
+      <a class="prod" href="https://blayto35.github.io/soryna-review/" style="--c:#22d3ee">
+        <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M84 8 H32 L18 22 V44 L30 56 H62 L66 60 V72 L62 76 H16 V92 H68 L82 78 V56 L68 42 H38 L34 38 V28 L38 24 H84 Z"/></svg>
+        <h3>Soryna <em>Review</em></h3>
+        <p>Note les erreurs au timing exact, en overlay pendant la game, et obtiens 3 points clés.</p>
+        <span class="go">Voir le site →</span>
+      </a>
+      <a class="prod" href="https://blayto35.github.io/soryna-suivi/" style="--c:#ff4fa3">
+        <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M84 8 H32 L18 22 V44 L30 56 H62 L66 60 V72 L62 76 H16 V92 H68 L82 78 V56 L68 42 H38 L34 38 V28 L38 24 H84 Z"/></svg>
+        <h3>Soryna <em>Suivi</em></h3>
+        <p>Suis chaque élève dans le temps : progression, séances, exercices et erreurs qui reviennent.</p>
+        <span class="go">Voir le site →</span>
+      </a>
+      <div class="prod here" style="--c:#ff8a1f">
+        <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M84 8 H32 L18 22 V44 L30 56 H62 L66 60 V72 L62 76 H16 V92 H68 L82 78 V56 L68 42 H38 L34 38 V28 L38 24 H84 Z"/></svg>
+        <h3>Soryna <em>Analyse</em></h3>
+        <p>Analyse les parties via l'API Riot et classe les moments à revoir en priorité.</p>
+        <span class="go mute">Tu es ici</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band download" id="telecharger">
+  <div class="wrap">
+    <div>
+      <h2>Télécharge Soryna Analyse.</h2>
+      <p>Installe l'application, colle ta clé d'API Riot et ajoute ton premier joueur. Ou ouvre les joueurs d'exemple pour faire le tour en deux minutes, sans clé.</p>
+      <div class="req">
+        <span>Windows 10 ou 11 (64 bits)</span>
+        <span>Clé d'API Riot gratuite</span>
+        <span>Version 1.0.0</span>
+        <span><a class="btn-l" href="https://github.com/blayto35/soryna-analyse/releases">Toutes les versions</a></span>
+      </div>
+    </div>
+    <div class="files">
+      <a class="file" href="https://github.com/blayto35/soryna-analyse/releases/latest/download/SorynaAnalyse-Setup.exe">
+        <svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+        <div><b>Installeur</b><span>Recommandé · raccourci dans le menu Démarrer</span></div>
+      </a>
+      <a class="file" href="https://github.com/blayto35/soryna-analyse/releases/latest/download/SorynaAnalyse-Portable.exe">
+        <svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M10 17h4"/></svg>
+        <div><b>Version portable</b><span>Un seul .exe, sans installation</span></div>
+      </a>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="faq">
+  <div class="wrap">
+    <div class="head"><h2>Questions fréquentes</h2></div>
+    <div class="faq" id="faq-list"></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <a class="logo" href="#top"><svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><path d="M84 8 H32 L18 22 V44 L30 56 H62 L66 60 V72 L62 76 H16 V92 H68 L82 78 V56 L68 42 H38 L34 38 V28 L38 24 H84 Z"/></svg><span>SORYNA <em>ANALYSE</em></span></a>
+    <span class="sig">par <svg class="bmark" viewBox="0 0 100 100" aria-hidden="true"><path fill-rule="evenodd" d="M18 8 H68 L82 22 V40 L74 48 L84 58 V80 L72 92 H18 Z M34 24 H62 L66 28 V36 L62 40 H34 Z M34 56 H64 L68 60 V72 L64 76 H34 Z"/></svg> <strong>BLAYTO</strong></span>
+    <span>Projet indépendant · Non affilié à Riot Games</span>
+  </div>
+  <div class="wrap"><p class="legal">Soryna Analyse isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties are trademarks or registered trademarks of Riot Games, Inc.</p></div>
+</footer>
+
+<script>
+{
+  const ico = {
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    skull: '<path d="M18 6L6 18M6 6l12 12"/>',
+    eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    flag: '<path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/>',
+    target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+    play: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M10 9l5 3-5 3z"/>'
+  };
+  const feats = [
+    ['clock', 'À 10 et 15 minutes', "CS, or et XP du joueur et de son vis-à-vis, avec les écarts. Les repères de lane, partie après partie."],
+    ['skull', 'Morts décortiquées', "Timing, côté de la carte, nombre d'adversaires, or en poche, et ce que l'équipe a perdu juste après."],
+    ['eye', 'Vision', "Score de vision par minute, wards posées et détruites, pinks, et les périodes passées sans poser une seule ward."],
+    ['flag', 'Objectifs', "Dragons, larves, héraut, Atakhan, baron et tours : qui les prend, et si le joueur y participe."],
+    ['target', 'Moments à revoir', "Les moments les plus coûteux, classés par priorité, expliqués en une ligne, sur une partie ou sur les dernières."],
+    ['play', 'Replay au bon timing', "▶ Revoir lance le replay dans le client LoL et le place quelques secondes avant le moment."]
+  ];
+  document.getElementById('feats').innerHTML = feats.map(([i, t, d]) =>
+    `<div class="feat"><div class="ic"><svg viewBox="0 0 24 24">${ico[i]}</svg></div><h3>${t}</h3><p>${d}</p></div>`).join('');
+
+  const parts = [
+    ['01', 'Lane', "Le tableau à 10 et 15 minutes : CS, or et XP face au vis-à-vis, avec les écarts en couleur."],
+    ['02', 'Déroulé', "L'écart d'or, d'XP ou de CS minute par minute, ou l'or de toute l'équipe, avec les événements dessous."],
+    ['03', 'Moments', "Les moments de la partie par ordre de priorité, numérotés sur la frise. Un clic sur un numéro y mène."],
+    ['04', 'Morts', "Chaque mort avec son tueur, le nombre d'adversaires et le côté de la carte, reliée à son moment."],
+    ['05', 'Objectifs', "Les objectifs épiques des deux équipes, la participation du joueur et le bilan des tours."],
+    ['06', 'Vision', "Score, wards et pinks, et une frise des wards posées qui montre les trous de vision."]
+  ];
+  document.getElementById('sheet').innerHTML = parts.map(([k, t, d]) =>
+    `<div class="part"><div class="k">${k}</div><h3>${t}</h3><p>${d}</p></div>`).join('');
+
+  const faq = [
+    ["Où trouver une clé d'API Riot ?", "Sur developer.riotgames.com, en te connectant avec ton compte Riot. La clé de développement est gratuite mais expire au bout de 24 h. Pour l'utiliser tous les jours, demande une Personal API Key sur le même site : elle n'expire pas."],
+    ["Quelles parties sont analysées ?", "Par défaut les 20 dernières parties en Solo/Duo et en Flex. Tu peux ajouter les normales, les parties rapides et Clash dans les réglages. Les remakes sont ignorés, et une partie déjà analysée n'est jamais redemandée à l'API."],
+    ["Comment les moments sont-ils classés ?", "Chaque moment reçoit un score selon ce qu'il a coûté : une mort avant un baron pèse plus qu'une mort en lane sans conséquence, un teamfight perdu à 0–4 plus qu'un échange. Les scores sont des repères pour savoir où regarder en premier, pas un jugement automatique."],
+    ["Le replay ne s'ouvre pas, pourquoi ?", "Le client LoL doit être ouvert, connecté sur le même serveur que la partie, et la partie doit dater du patch en cours (Riot ne garde pas les replays des anciens patchs). Le placement au bon timing demande aussi l'API de replay, qui s'active en un clic dans Réglages."],
+    ["Où sont mes données et ma clé ?", "Dans le dossier %APPDATA%\\Soryna Analyse, sur ton PC. La clé d'API est chiffrée par Windows et n'est envoyée qu'à l'API de Riot. Le menu Données permet d'exporter une sauvegarde des joueurs et de leurs parties."],
+    ["Ça marche avec Soryna Review et Soryna Suivi ?", "Les trois utilisent les mêmes thèmes (Wave, Vision, Trade, Macro, Teamfight, Placement, Objectifs, Mental). Analyse te dit quels moments revoir, tu les notes avec Review pendant la VOD, et les reviews s'importent dans Suivi. Analyse n'échange pas encore de données directement avec les deux autres."],
+    ["Que fait l'application avec le jeu ?", "Soryna Analyse lit les données publiques de l'API officielle de Riot avec ta propre clé, et utilise les API locales du client et du jeu pour lancer les replays. Elle n'interagit jamais avec une partie en cours."],
+    ["Ça fonctionne sur Mac ?", "Pas pour l'instant : l'application est disponible pour Windows 10 et 11, en installeur ou en version portable."]
+  ];
+  document.getElementById('faq-list').innerHTML = faq.map(([q, a]) =>
+    `<details><summary>${q}</summary><p>${a}</p></details>`).join('');
+}
+</script>
+</body>
+</html>

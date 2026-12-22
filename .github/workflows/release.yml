@@ -1,0 +1,33 @@
+# Compile l'application sur Windows et publie les .exe dans une Release GitHub.
+# Se déclenche quand on pousse un tag de version (ex. v1.0.1) ou à la main depuis l'onglet Actions.
+name: Build Windows
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run dist
+      - name: Publier la release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('v{0}', github.run_number) }}
+          name: Soryna Analyse ${{ github.ref_type == 'tag' && github.ref_name || format('build {0}', github.run_number) }}
+          make_latest: true
+          files: |
+            dist/SorynaAnalyse-Setup.exe
+            dist/SorynaAnalyse-Portable.exe

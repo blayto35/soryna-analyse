@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; img-src 'self' data: https://ddragon.leagueoflegends.com" />
+  <title>Soryna Analyse</title>
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 100 100" aria-hidden="true"><path d="M84 8 H32 L18 22 V44 L30 56 H62 L66 60 V72 L62 76 H16 V92 H68 L82 78 V56 L68 42 H38 L34 38 V28 L38 24 H84 Z" /></svg>
+        <div class="brand-name">SORYNA <span>ANALYSE</span></div>
+      </div>
+      <div class="spacer"></div>
+      <button class="key-pill" id="key-pill" title="Clé d'API Riot"></button>
+      <div class="menu-wrap">
+        <button class="btn btn-ghost" id="btn-data" aria-haspopup="true">Données ▾</button>
+        <div class="menu hidden" id="menu-data">
+          <button data-act="export">Exporter une sauvegarde…</button>
+          <button data-act="import">Importer une sauvegarde…</button>
+          <hr />
+          <button data-act="demo">Ajouter les joueurs d'exemple</button>
+          <button data-act="folder">Ouvrir le dossier des données</button>
+        </div>
+      </div>
+      <button class="btn btn-ghost" id="btn-settings">⚙ Réglages</button>
+      <button class="btn btn-primary" id="btn-new">＋ Ajouter un joueur</button>
+    </header>
+
+    <div class="layout">
+      <aside class="sidebar">
+        <div class="sidebar-head">
+          <h3>Joueurs<span class="count" id="count"></span></h3>
+          <div class="seg" id="sort">
+            <button data-s="activity" class="active" title="Dernière partie">Récents</button>
+            <button data-s="rank" title="Rang actuel">Rang</button>
+            <button data-s="name" title="Ordre alphabétique">A–Z</button>
+          </div>
+        </div>
+        <input id="search" class="input" placeholder="Rechercher un joueur, un rôle, un champion…" />
+        <div id="roster" class="roster"></div>
+        <footer class="sidebar-foot"><span class="signature">par <svg class="blayto-mark" viewBox="0 0 100 100" aria-hidden="true"><path fill-rule="evenodd" d="M18 8 H68 L82 22 V40 L74 48 L84 58 V80 L72 92 H18 Z M34 24 H62 L66 28 V36 L62 40 H34 Z M34 56 H64 L68 60 V72 L64 76 H34 Z" /></svg> <strong>BLAYTO</strong></span><span id="app-version"></span></footer>
+      </aside>
+      <main id="main" class="main"></main>
+    </div>
+  </div>
+
+  <div id="modal" class="modal hidden"></div>
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <script src="../shared/constants.js"></script>
+  <script src="../shared/analysis.js"></script>
+  <script src="../shared/champions.js"></script>
+  <script src="chart.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
